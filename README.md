@@ -2,6 +2,63 @@
 
 Private, invite-only online chess. Play live or over days; the board is 3D (three.js) with 6 piece sets.
 
+There are two versions in this repo:
+
+- **Free static version** (`docs/` + `apps-script/`): GitHub Pages front end, a Google Sheet as the record, Google Apps Script as the server, Firebase for instant move updates. Costs nothing. Setup guide below.
+- **Full server version** (`src/`): Next.js + Postgres. Needs a paid host. See "Server version" further down.
+
+## Free static version: setup guide
+
+About 20 minutes. You need a Google account and this GitHub repo.
+
+### 1. Google Sheet + Apps Script (the server)
+
+1. Create a new Google Sheet, e.g. "Dave's Chess data". The app creates its own tabs (Users, Sessions, Invites, Games, Moves) on first use. Don't rename them.
+2. In the Sheet: **Extensions > Apps Script**.
+3. Replace the contents of `Code.gs` with [`apps-script/Code.js`](apps-script/Code.js).
+4. Click **+ > Script**, name it `ChessLib`, and paste [`apps-script/ChessLib.js`](apps-script/ChessLib.js) into it (the chess rules engine, used to check every move).
+5. **Project Settings (gear) > Script properties > Add**:
+   - `SETUP_TOKEN`: any secret phrase. You type it once to create your admin account.
+   - `APP_URL`: your Pages address from step 3, e.g. `https://david9930.github.io/Daves_Chess/`
+   - `FIREBASE_URL` and `FIREBASE_SECRET`: from step 2 (optional, leave out for now if you like).
+6. Back in the editor, pick `testSetup` in the function menu and click **Run**. Approve the permission prompt (Google will warn that the app isn't verified: **Advanced > Go to project**). The log should say "Sheets ready".
+7. **Deploy > New deployment > Select type: Web app**. Execute as: **Me**. Who has access: **Anyone**. Click Deploy and copy the **Web app URL** (ends in `/exec`).
+   - After any later code change: **Deploy > Manage deployments > Edit (pencil) > Version: New version > Deploy**. The URL stays the same.
+
+### 2. Firebase Realtime Database (instant updates, optional)
+
+Without this the board checks for your opponent's move every 30 seconds while you're waiting. With it, moves show up within a second.
+
+1. Go to https://console.firebase.google.com, **Add project** (Analytics not needed). The free Spark plan is enough.
+2. **Build > Realtime Database > Create database**, any location, start in **locked mode**.
+3. **Rules** tab, paste and **Publish**:
+   ```json
+   { "rules": { ".read": false, ".write": false, "games": { "$id": { ".read": true } } } }
+   ```
+   Only a move counter is stored there (no moves, names or emails), and only the Apps Script can write.
+4. Copy the database URL shown at the top of the Data tab (e.g. `https://daves-chess-default-rtdb.firebaseio.com`) into the `FIREBASE_URL` script property and into `docs/config.js`.
+5. **Project settings (gear) > Service accounts > Database secrets > Show**, copy it into the `FIREBASE_SECRET` script property.
+
+### 3. GitHub Pages (the website)
+
+1. Edit [`docs/config.js`](docs/config.js): set `API_URL` to the Web app URL from step 1.7, and `FIREBASE_URL` if you did step 2. Commit.
+2. Repo **Settings > Pages > Build and deployment**: Source **Deploy from a branch**, Branch **main**, folder **/docs**, Save. (Pages on a private repo needs a paid GitHub plan; on a public repo it's free.)
+3. After a minute, open `https://david9930.github.io/Daves_Chess/#/setup`, enter your `SETUP_TOKEN`, and create your admin account. Then use **Invites** to send links by text or email.
+
+### Limits (free Google account)
+
+- Email: 100 per day. A move email is only sent when your opponent hasn't been active in the last 4 minutes, so live games don't send any.
+- Apps Script: about 90 minutes of run time per day. Each move or page load uses around 1 to 2 seconds, so that's thousands of moves a day.
+- Each move takes 1 to 3 seconds to save (Apps Script is not fast). The board shows the move right away and says "Saving move…".
+
+### How it works
+
+- `docs/` is plain HTML/JS: `board.js` (3D board), `app.js` (pages: sign in, invites, dashboard, new game, game, settings), `config.js`.
+- `apps-script/Code.js` handles every request: accounts (salted, iterated SHA-256 passwords; session tokens stored hashed), single-use invites that expire after 14 days, game creation, move validation with chess.js (illegal and out-of-turn moves are rejected), checkmate/stalemate/repetition/50-move/insufficient material, resign and draw offers, and emails via MailApp. After each saved move it writes `{ply, t}` to Firebase, and the open board listens to that over a plain EventSource connection, then fetches the new state.
+- Local testing without Google: `node tools/mock-apps-script.js` runs the Apps Script code against an in-memory sheet and serves `docs/` at http://localhost:8800 (setup token `tok`).
+
+## Server version
+
 ## Plan / feature scope (v1)
 
 - **Invite-only accounts.** The admin creates an invite link and sends it by text (`sms:` share link) or email (Resend). The invitee opens it, picks a username + password (+ email for move notifications). Links are single-use and expire after 14 days.
