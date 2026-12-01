@@ -44,3 +44,7 @@ Production: `npm run build && npm start` (`start` runs migrations first).
 | `RESEND_API_KEY` | no | If unset, emails are logged to the console instead |
 | `EMAIL_FROM` | with Resend | e.g. `Dave's Chess <chess@yourdomain.com>` (verified domain) |
 | `DATABASE_SSL` | no | `true` to enable SSL (most hosted Postgres) |
+
+## Board demo
+
+`demo/index.html` is a standalone, no-backend pass-and-play demo of the 3D board and the 6 piece sets (three.js + chess.js from a CDN). Open it directly or serve the folder statically.
