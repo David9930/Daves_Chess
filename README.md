@@ -1,6 +1,6 @@
 # Dave's Chess
 
-Private, invite-only online chess. Play live or over days; the board is 3D (three.js) with 6 piece sets.
+Private, invite-only online chess. Play live or over days; the board is a sharp 2D board (SVG pieces, 6 colour themes, 5 piece sets) or 3D (three.js) with 6 piece sets. Each device remembers its choice under "Board look" beside the board; phones default to 2D.
 
 There are two versions in this repo:
 
@@ -59,7 +59,7 @@ Stockfish is GPL-3.0 licensed; its licence is in `docs/engine/COPYING.txt`.
 
 ### How it works
 
-- `docs/` is plain HTML/JS: `board.js` (3D board), `app.js` (pages: sign in, invites, dashboard, new game, game, settings), `config.js`.
+- `docs/` is plain HTML/JS: `board.js` (picks 2D or 3D + Board look picker), `board2d.js` (flat SVG board), `board3d.js` (three.js board), `pieces/` (SVG sets from lichess, licenses in `pieces/LICENSE.md`), `app.js` (pages: sign in, invites, dashboard, new game, game, settings), `config.js`.
 - `apps-script/Code.js` handles every request: accounts (salted, iterated SHA-256 passwords; session tokens stored hashed), single-use invites that expire after 14 days, game creation, move validation with chess.js (illegal and out-of-turn moves are rejected), checkmate/stalemate/repetition/50-move/insufficient material, resign and draw offers, and emails via MailApp. After each saved move it writes `{ply, t}` to Firebase, and the open board listens to that over a plain EventSource connection, then fetches the new state.
 - Local testing without Google: `node tools/mock-apps-script.js` runs the Apps Script code against an in-memory sheet and serves `docs/` at http://localhost:8800 (setup token `tok`).
 

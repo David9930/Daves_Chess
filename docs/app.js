@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { CONFIG } from './config.js';
-import { createBoard, PIECE_SETS } from './board.js';
+import { createBoard, PIECE_SETS, mountBoardLook, boardPrefs } from './board.js';
 import { viewComputerSetup, viewComputerGame, currentComputerGame, LEVELS } from './computer.js';
 
 const $app = document.getElementById('app'), $nav = document.getElementById('nav');
@@ -131,11 +131,11 @@ async function viewNew() {
   $app.innerHTML = `<h1>New game</h1><div class="newgame"><div class="card">
     <label for="opp">Opponent</label><select id="opp">${users.map((u) => `<option value="${u.id}">${esc(u.username)}</option>`).join('')}</select>
     <label>You play</label><div class="seg" id="col">${[['w', 'White'], ['random', 'Random'], ['b', 'Black']].map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div>
-    <label>Piece set</label><div class="sets" id="sets">${PIECE_SETS.map(([id, n, d]) => `<button type="button" class="setopt" data-v="${id}">${n}<small>${d}</small></button>`).join('')}</div>
+    <label>Piece set (3D view)</label><div class="sets" id="sets">${PIECE_SETS.map(([id, n, d]) => `<button type="button" class="setopt" data-v="${id}">${n}<small>${d}</small></button>`).join('')}</div>
     <p class="muted" style="font-size:.85rem">Play live when you're both online, or move whenever you like. Your opponent gets an email when you move and they aren't active.</p>
-    <div class="error" id="err"></div><button class="primary full" id="go">Start game</button></div>
+    <div class="error" id="err"></div><button class="primary full" id="go">Start game</button><div class="setup-look" id="look"></div></div>
     <div class="preview boardwrap" id="pv"></div></div>`;
-  const board = createBoard(document.getElementById('pv')), start = new Chess().board();
+  const board = createBoard(document.getElementById('pv')), start = new Chess().board(), unlook = mountBoardLook(document.getElementById('look'));
   const paint = () => {
     document.querySelectorAll('#col button').forEach((b) => b.classList.toggle('sel', b.dataset.v === color));
     document.querySelectorAll('#sets button').forEach((b) => b.classList.toggle('sel', b.dataset.v === set));
@@ -149,7 +149,7 @@ async function viewNew() {
     catch (x) { document.getElementById('err').textContent = x.message; e.target.disabled = false; e.target.textContent = 'Start game'; }
   };
   paint();
-  cleanup = () => board.destroy();
+  cleanup = () => { board.destroy(); unlook(); };
 }
 
 // ---------- game ----------
@@ -163,8 +163,8 @@ async function viewGame(id) {
     <div class="moves" id="moves"></div>
     <div class="navbtns"><button data-n="start" title="Start">⏮</button><button data-n="back" title="Back">◀</button><button data-n="fwd" title="Forward">▶</button><button data-n="live" title="Live">⏭</button></div>
     <div class="player" id="pBot"></div><div class="actions" id="actions"></div><div class="saving" id="saving"></div>
-    <div class="muted" style="font-size:.8rem;text-align:center" id="foot"></div></div></div>`;
-  const $ = (x) => document.getElementById(x), bw = $('bw'), board = createBoard(bw);
+    <div id="look"></div><div class="muted" style="font-size:.8rem;text-align:center" id="foot"></div></div></div>`;
+  const $ = (x) => document.getElementById(x), bw = $('bw'), board = createBoard(bw), unlook = mountBoardLook($('look'));
   let view = null, orient = g.you === 'b' ? 'b' : 'w', busy = false, confirmResign = false, lastPly = -1;
 
   const liveChess = () => { const c = new Chess(); for (const m of g.moves) c.move(m); return c; };
@@ -233,7 +233,7 @@ async function viewGame(id) {
     $('actions').innerHTML = (active && g.you ? (confirmResign ? '<button class="danger" data-a="resign">Confirm resign</button>' : '<button data-a="ask-resign">Resign</button>') +
       `<button data-a="${g.drawOfferBy && g.drawOfferBy !== g.you ? 'accept_draw' : 'offer_draw'}" ${g.drawOfferBy === g.you ? 'disabled' : ''}>Offer draw</button>` : '') +
       '<button data-a="flip">Flip board</button><button data-a="pgn">Copy PGN</button>' + (confirmResign ? '<button data-a="cancel" class="linkish muted">Cancel resign</button>' : '');
-    $('foot').textContent = `${(PIECE_SETS.find((p) => p[0] === g.pieceSet) || [])[1]} · drag to rotate, scroll to zoom`;
+    $('foot').textContent = boardPrefs().view === '3d' ? `${(PIECE_SETS.find((p) => p[0] === g.pieceSet) || [])[1]} · drag to rotate, scroll to zoom` : '';
   }
 
   $app.querySelector('.side').addEventListener('click', async (e) => {
@@ -272,7 +272,7 @@ async function viewGame(id) {
   }, 30000);
   const vis = () => document.visibilityState === 'visible' && refresh();
   document.addEventListener('visibilitychange', vis);
-  cleanup = () => { es?.close(); clearInterval(poll); document.removeEventListener('visibilitychange', vis); board.destroy(); };
+  cleanup = () => { es?.close(); clearInterval(poll); document.removeEventListener('visibilitychange', vis); board.destroy(); unlook(); };
 }
 
 // ---------- invites ----------
