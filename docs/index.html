@@ -91,6 +91,34 @@ table.data th, table.data td { padding: 8px; border-bottom: 1px solid var(--line
 .boardwrap .promo .card{display:flex;gap:8px}
 .boardwrap .promo button{font-size:2.2rem;width:64px;height:64px;padding:0}
 .error:empty,#banner:empty{display:none}
+.boardwrap.flat{aspect-ratio:1/1;width:min(100%,calc(100vh - 110px));max-height:none;margin:0 auto;border-radius:6px;background:none}
+.preview.flat{aspect-ratio:1/1;width:min(100%,520px)}
+.b2{position:absolute;inset:0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+.b2sq{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.b2 .s{position:relative}.b2 .lt{background:var(--l)}.b2 .dk{background:var(--d)}
+.b2 .s.last::before,.b2 .s.sel::before{content:"";position:absolute;inset:0;background:rgba(255,214,10,.42)}
+.b2 .s.sel::before{background:rgba(20,85,30,.5)}
+.b2 .s.chk{background:radial-gradient(circle,#ff2a1a 0,rgba(231,0,0,.6) 30%,rgba(169,0,0,0) 72%),var(--c,transparent)}
+.b2 .lt.chk{--c:var(--l)}.b2 .dk.chk{--c:var(--d)}
+.b2 .s.tgt::after{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:rgba(20,85,30,.5)}
+.b2 .s.cap::after{content:"";position:absolute;inset:0;background:radial-gradient(transparent 0,transparent 78%,rgba(20,85,30,.45) 79%)}
+.b2 i{position:absolute;font:600 clamp(8px,2.2vmin,13px)/1 system-ui,sans-serif;font-style:normal;pointer-events:none}
+.b2 .rk{left:4%;top:4%}.b2 .fl{right:5%;bottom:4%}
+.b2 .lt i{color:var(--d)}.b2 .dk i{color:var(--l)}
+.b2pc{position:absolute;inset:0;pointer-events:none}
+.b2pc img{position:absolute;left:0;top:0;width:12.5%;height:12.5%;will-change:transform}
+.b2pc img.mv{transition:transform .22s ease-out}
+.b2pc img.drag{z-index:2;transition:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+.look{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.look summary{cursor:pointer;color:var(--muted);font-size:.9rem}
+.look[open] summary{margin-bottom:8px}
+.look .seg{margin-bottom:8px}.look .seg button{padding:6px 12px}
+.lookrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.lookrow button{padding:0;width:40px;height:40px;border-radius:6px;border:2px solid transparent}
+.lookrow button.sel{border-color:var(--accent)}
+.swatch{background:linear-gradient(135deg,var(--l) 0 50%,var(--d) 50% 100%)}
+.pc{background:#b58863}.pc img{width:100%;height:100%}
+.setup-look{margin-top:14px}
 .saving{font-size:.8rem;color:var(--muted);text-align:center;min-height:1.2em}
 </style>
 <script type="importmap">

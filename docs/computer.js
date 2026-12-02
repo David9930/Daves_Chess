@@ -1,7 +1,7 @@
 // Play against the computer: Stockfish runs in a Web Worker in the browser (docs/engine/).
 // Games are kept in this browser only (localStorage), nothing goes to the Sheet.
 import { Chess } from 'chess.js';
-import { createBoard, PIECE_SETS } from './board.js';
+import { createBoard, PIECE_SETS, mountBoardLook, boardPrefs } from './board.js';
 
 const KEY = 'dc_cpu_game';
 const GLYPH = { wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛' };
@@ -56,11 +56,11 @@ export function viewComputerSetup({ $app, esc, onCleanup }) {
     <label>Difficulty</label><div class="seg" id="lvl" style="flex-wrap:wrap">${LEVELS.map((_, i) => `<button type="button" data-v="${i + 1}">${i + 1}</button>`).join('')}</div>
     <div class="muted" id="lvlname" style="font-size:.85rem;margin-top:4px"></div>
     <label>You play</label><div class="seg" id="col">${[['w', 'White'], ['random', 'Random'], ['b', 'Black']].map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div>
-    <label>Piece set</label><div class="sets" id="sets">${PIECE_SETS.map(([id, n, d]) => `<button type="button" class="setopt" data-v="${id}">${n}<small>${d}</small></button>`).join('')}</div>
+    <label>Piece set (3D view)</label><div class="sets" id="sets">${PIECE_SETS.map(([id, n, d]) => `<button type="button" class="setopt" data-v="${id}">${n}<small>${d}</small></button>`).join('')}</div>
     <p class="muted" style="font-size:.85rem">The computer is Stockfish, running in your browser. This game is saved on this device only${cur ? ' and replaces the one in progress' : ''}.</p>
-    <button class="primary full" id="go">Start game</button></div>
+    <button class="primary full" id="go">Start game</button><div class="setup-look" id="look"></div></div>
     <div class="preview boardwrap" id="pv"></div></div>`;
-  const board = createBoard(document.getElementById('pv')), start = new Chess().board();
+  const board = createBoard(document.getElementById('pv')), start = new Chess().board(), unlook = mountBoardLook(document.getElementById('look'));
   const paint = () => {
     document.querySelectorAll('#lvl button').forEach((b) => b.classList.toggle('sel', Number(b.dataset.v) === level));
     document.querySelectorAll('#col button').forEach((b) => b.classList.toggle('sel', b.dataset.v === color));
@@ -78,7 +78,7 @@ export function viewComputerSetup({ $app, esc, onCleanup }) {
     location.hash = '#/computer/play';
   };
   paint();
-  onCleanup(() => board.destroy());
+  onCleanup(() => { board.destroy(); unlook(); });
 }
 
 // ---------- play page ----------
@@ -89,8 +89,8 @@ export function viewComputerGame({ $app, esc, onCleanup, username }) {
     <div class="player" id="pTop"></div><div class="status" id="status"></div>
     <div class="moves" id="moves"></div>
     <div class="player" id="pBot"></div><div class="actions" id="actions"></div>
-    <div class="muted" style="font-size:.8rem;text-align:center" id="foot"></div></div></div>`;
-  const $ = (x) => document.getElementById(x), bw = $('bw'), board = createBoard(bw);
+    <div id="look"></div><div class="muted" style="font-size:.8rem;text-align:center" id="foot"></div></div></div>`;
+  const $ = (x) => document.getElementById(x), bw = $('bw'), board = createBoard(bw), unlook = mountBoardLook($('look'));
   let engine = null, thinking = false, orient = g.you, confirmResign = false, alive = true;
   try { engine = new Engine(); } catch (e) { console.error(e); }
 
@@ -159,7 +159,7 @@ export function viewComputerGame({ $app, esc, onCleanup, username }) {
     $('actions').innerHTML = (active ? (confirmResign ? '<button class="danger" data-a="resign">Confirm resign</button>' : '<button data-a="ask-resign">Resign</button>') : '') +
       `<button data-a="undo" ${canUndo ? '' : 'disabled'}>Take back</button><button data-a="flip">Flip board</button><a class="btn" href="#/computer">New game</a>` +
       (confirmResign ? '<button data-a="cancel" class="linkish muted">Cancel resign</button>' : '');
-    $('foot').textContent = `${(PIECE_SETS.find((p) => p[0] === g.pieceSet) || [])[1]} · level ${g.level} (${LEVELS[g.level - 1].label}) · saved on this device${engine ? '' : ' · engine failed to load'}`;
+    $('foot').textContent = `${boardPrefs().view === '3d' ? (PIECE_SETS.find((p) => p[0] === g.pieceSet) || [])[1] + ' · ' : ''}level ${g.level} (${LEVELS[g.level - 1].label}) · saved on this device${engine ? '' : ' · engine failed to load'}`;
   }
   function promo(from, to) {
     const d = document.createElement('div'); d.className = 'promo';
@@ -183,5 +183,5 @@ export function viewComputerGame({ $app, esc, onCleanup, username }) {
   });
   render(false);
   computerTurn(); // computer opens when you play black, or resumes after a reload
-  onCleanup(() => { alive = false; engine?.stop(); board.destroy(); });
+  onCleanup(() => { alive = false; engine?.stop(); board.destroy(); unlook(); });
 }
