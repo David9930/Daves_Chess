@@ -45,6 +45,12 @@ Without this the board checks for your opponent's move every 30 seconds while yo
 2. Repo **Settings > Pages > Build and deployment**: Source **Deploy from a branch**, Branch **main**, folder **/docs**, Save. (Pages on a private repo needs a paid GitHub plan; on a public repo it's free.)
 3. After a minute, open `https://david9930.github.io/Daves_Chess/#/setup`, enter your `SETUP_TOKEN`, and create your admin account. Then use **Invites** to send links by text or email.
 
+### Play the computer
+
+**Play computer** in the menu starts a game against Stockfish 18 running inside your browser (`docs/engine/`, a 7 MB WebAssembly file loaded once). Pick a level from 1 (beginner) to 8 (full strength), your colour and a piece set. Nothing is sent to the Sheet or Apps Script, so it uses no quota. The game is saved in that browser, so you can close the tab and continue later on the same device. Take back, resign, flip board and New game are on the side panel.
+
+Stockfish is GPL-3.0 licensed; its licence is in `docs/engine/COPYING.txt`.
+
 ### Limits (free Google account)
 
 - Email: 100 per day. A move email is only sent when your opponent hasn't been active in the last 4 minutes, so live games don't send any.

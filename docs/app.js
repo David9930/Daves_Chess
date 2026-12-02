@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import { CONFIG } from './config.js';
 import { createBoard, PIECE_SETS } from './board.js';
+import { viewComputerSetup, viewComputerGame, currentComputerGame, LEVELS } from './computer.js';
 
 const $app = document.getElementById('app'), $nav = document.getElementById('nav');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,6 +41,10 @@ async function route() {
   if (!me) { try { me = (await api('me')).user; } catch { return; } }
   nav();
   if (page === 'game' && arg) return viewGame(arg);
+  if (page === 'computer') {
+    const ctx = { $app, esc, username: me.username, onCleanup: (fn) => { cleanup = fn; } };
+    return arg === 'play' ? viewComputerGame(ctx) : viewComputerSetup(ctx);
+  }
   if (page === 'new') return viewNew();
   if (page === 'invites' && me.isAdmin) return viewInvites();
   if (page === 'settings') return viewSettings();
@@ -49,7 +54,7 @@ async function route() {
 window.addEventListener('hashchange', route);
 
 function nav() {
-  $nav.innerHTML = me ? `<a href="#/">Games</a><a href="#/new">New game</a>${me.isAdmin ? '<a href="#/invites">Invites</a>' : ''}<a href="#/settings">${esc(me.username)}</a><button class="linkish" id="logout">Sign out</button>` : '';
+  $nav.innerHTML = me ? `<a href="#/">Games</a><a href="#/new">New game</a><a href="#/computer">Play computer</a>${me.isAdmin ? '<a href="#/invites">Invites</a>' : ''}<a href="#/settings">${esc(me.username)}</a><button class="linkish" id="logout">Sign out</button>` : '';
   const lo = document.getElementById('logout');
   if (lo) lo.onclick = async () => { await api('logout').catch(() => {}); store.set('dc_token', null); me = null; nav(); location.hash = '#/login'; };
 }
@@ -104,6 +109,7 @@ async function viewHome() {
     const sec = (t, list) => (list.length ? `<h2>${t}</h2><div class="list">${list.map(item).join('')}</div>` : '');
     $app.innerHTML = `<div class="row" style="justify-content:space-between"><h1>Your games</h1><a href="#/new" class="btn primary">New game</a></div>` +
       (games.length ? '' : `<p class="muted">No games yet. ${me.isAdmin ? 'Invite someone on the <a href="#/invites">Invites</a> page, then start a game.' : 'Start one with New game.'}</p>`) +
+      (() => { const c = currentComputerGame(); return c ? `<h2>Against the computer</h2><div class="list"><a href="#/computer/play" class="gameitem"><div><div><strong>vs Computer</strong> <span class="muted">level ${c.level} (${LEVELS[c.level - 1].label}), as ${c.you === 'w' ? 'White' : 'Black'}</span></div><div class="muted" style="font-size:.85rem">move ${Math.floor(c.moves.length / 2) + 1} · saved on this device</div></div><span class="badge turn">Continue</span></a></div>` : ''; })() +
       sec('Your move', games.filter((g) => g.yourTurn)) + sec('Waiting for opponent', games.filter((g) => g.status === 'active' && !g.yourTurn)) + sec('Finished', games.filter((g) => g.status !== 'active'));
   };
   const my = gen;

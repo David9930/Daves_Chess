@@ -29,7 +29,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(REPO + '/apps-script/ChessLib.js', 'utf8') + '\n' + fs.readFileSync(REPO + '/apps-script/Code.js', 'utf8') + '\nthis.doPost = doPost;', ctx);
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.wasm': 'application/wasm' };
 http.createServer((req, res) => {
   if (req.method === 'POST' && req.url.startsWith('/exec')) {
     let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
